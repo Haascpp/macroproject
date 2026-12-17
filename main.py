@@ -1,4 +1,7 @@
-"""Проверка исходных данных перед моделированием."""
+"""Расчёт и сохранение траектории целевого аппарата."""
+from datetime import timedelta
+
+from integrator import integrate_ascent, final_mean_axis_km
 import config as cfg
 from orbital import initial_state, orbital_parameters
 
@@ -20,6 +23,21 @@ def main():
           f"{orbit.apogee_altitude_km:.3f} км")
     print(f"Период обращения — {orbit.period_s / 60:.3f} мин")
     print(f"Удельная энергия — {orbit.specific_energy_km2_s2:.6f} км²/с²")
+    trajectory = integrate_ascent()
+    end = trajectory.start_utc + timedelta(seconds=trajectory.duration_s)
+    final = orbital_parameters(trajectory.states[-1])
+    mean_height = final_mean_axis_km(trajectory) - cfg.EARTH_RADIUS_KM
+    print(f"Длительность подъёма — {trajectory.duration_s:.3f} с "
+          f"({trajectory.duration_s / 86400:.5f} суток)")
+    print(f"Конец подъёма — {end.isoformat(timespec='milliseconds')}")
+    print(f"Средняя полуось за виток минус радиус Земли — {mean_height:.4f} км")
+    print(f"Конечная высота {final.altitude_km:.3f} км, e = {final.eccentricity:.7f}")
+    print(f"Конечные высоты перигея и апогея — {final.perigee_altitude_km:.3f} и "
+          f"{final.apogee_altitude_km:.3f} км")
+    cfg.RESULTS_DIR.mkdir(exist_ok=True)
+    path = cfg.RESULTS_DIR / "trajectory.npz"
+    trajectory.save(path)
+    print(f"Траектория сохранена в {path}")
     for threshold, step in cfg.STEP_S_BY_THRESHOLD_KM.items():
         print(f"Порог {threshold} км, шаг {step:g} с")
 

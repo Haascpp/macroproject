@@ -27,3 +27,10 @@ ARGUMENT_OF_LATITUDE_DEG = 0.0
 # Порог (км) → начальный шаг проверки расстояния (с).
 # Для проверки сходимости каждый шаг делится пополам.
 STEP_S_BY_THRESHOLD_KM = {200: 2.5, 100: 1.25, 25: 0.3}
+
+# Интегрирование подъёма. Шаг сохранения не ограничивает шаг DOP853.
+INTEGRATION_RTOL = 1e-11
+INTEGRATION_ATOL = 1e-13
+MAX_DURATION_S = 12 * 86400
+OUTPUT_STEP_S = 10.0
+MAX_FINAL_ECCENTRICITY = 0.003
