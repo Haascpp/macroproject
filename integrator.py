@@ -7,6 +7,7 @@ from scipy.interpolate import CubicSpline
 from scipy.optimize import brentq
 
 import config as cfg
+import export
 from dynamics import equations_of_motion
 from orbital import initial_state, orbital_parameters
 
@@ -31,8 +32,7 @@ class Trajectory:
         return self._spline(t)
 
     def save(self, path):
-        np.savez_compressed(path, times=self.times, states=self.states,
-                            start_utc=self.start_utc.isoformat())
+        export.write_trajectory(path, self)
 
     @classmethod
     def load(cls, path):

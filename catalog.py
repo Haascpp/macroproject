@@ -1,10 +1,10 @@
 """Чтение и статистика локального каталога CelesTrak OMM CSV."""
-import json
 
 import numpy as np
 import pandas as pd
 
 import config as cfg
+import export
 
 TEXT = ("OBJECT_NAME", "OBJECT_ID", "CLASSIFICATION_TYPE")
 INTEGERS = ("NORAD_CAT_ID", "EPHEMERIS_TYPE", "ELEMENT_SET_NO", "REV_AT_EPOCH")
@@ -109,11 +109,10 @@ def main():
     out = cfg.RESULTS_DIR / "catalog"
     out.mkdir(parents=True, exist_ok=True)
     stats = summary(df)
-    report = json.dumps(stats, indent=2, allow_nan=False)
-    (out / "summary.json").write_text(report + "\n", encoding="utf-8")
-    df.assign(ESTIMATED_HEIGHT_KM=estimated_height_km(df.MEAN_MOTION)).to_csv(
-        out / "satellites.csv", index=False, date_format="%Y-%m-%dT%H:%M:%S.%fZ")
-    distribution_plot(df).savefig(out / "distributions.png", dpi=150)
+    report = export.write_json(out / "summary.json", stats)
+    table = df.assign(ESTIMATED_HEIGHT_KM=estimated_height_km(df.MEAN_MOTION))
+    export.write_table(out / "satellites.csv", table, date_format="%Y-%m-%dT%H:%M:%S.%fZ")
+    export.write_plot(out / "distributions.png", distribution_plot(df))
     print(report)
 
 

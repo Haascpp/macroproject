@@ -7,6 +7,7 @@ import pandas as pd
 from scipy.optimize import brentq, minimize_scalar
 
 import config as cfg
+import export
 from catalog import load_catalog
 from checks.convergence import ranking
 from integrator import Trajectory
@@ -79,7 +80,7 @@ def process(folder, out, track, catalog, threshold, step):
                              step_s=step, grid_closest_s=event.closest_s,
                              grid_min_km=event.min_km, **values))
     table = pd.DataFrame(rows)
-    table.to_csv(out / f"refined_{threshold}km.csv", index=False)
+    export.write_table(out / f"refined_{threshold}km.csv", table)
     print(threshold, len(table), flush=True)
 
 

@@ -9,6 +9,7 @@ from sgp4.api import Satrec, SatrecArray, WGS72, jday
 from catalog import load_catalog
 from integrator import Trajectory
 import config as cfg
+import export
 
 
 def julian_dates(start, seconds):
@@ -84,8 +85,6 @@ def synchronized_blocks(catalog, track, seconds, batch_size=256):
 
 
 def main():
-    import csv
-    import json
     from collections import Counter
 
     catalog = load_catalog()
@@ -108,10 +107,8 @@ def main():
         if not code:
             np.testing.assert_allclose(sample.positions[0, k], r, atol=1e-8, rtol=0)
             np.testing.assert_allclose(sample.velocities[0, k], v, atol=1e-11, rtol=0)
-    with (out / "one_orbit.csv").open("w", newline="") as file:
-        writer = csv.writer(file)
-        writer.writerow(["NORAD_CAT_ID", "t_s", "x_km", "y_km", "z_km",
-                         "vx_km_s", "vy_km_s", "vz_km_s", "error"])
+    with export.csv_rows(out / "one_orbit.csv", ["NORAD_CAT_ID", "t_s", "x_km", "y_km", "z_km",
+                         "vx_km_s", "vy_km_s", "vz_km_s", "error"]) as writer:
         for k, t in enumerate(times):
             writer.writerow([sample.norad[0], t, *sample.positions[0, k],
                              *sample.velocities[0, k], sample.errors[0, k]])
@@ -120,26 +117,21 @@ def main():
     grid = np.r_[np.arange(0, track.duration_s, 3600), track.duration_s]
     valid = np.zeros(len(grid), dtype=int)
     codes, failed = Counter(), set()
-    with (out / "errors.csv").open("w", newline="") as file:
-        writer = csv.writer(file)
-        writer.writerow(["NORAD_CAT_ID", "UTC", "error"])
+    with export.csv_rows(out / "errors.csv", ["NORAD_CAT_ID", "UTC", "error"]) as writer:
         for target, block in synchronized_blocks(catalog, track, grid):
             valid += (block.errors == 0).sum(axis=0)
             for norad, utc, code in block.error_rows():
                 codes[int(code)] += 1
                 failed.add(int(norad))
                 writer.writerow([norad, utc, code])
-    with (out / "coverage.csv").open("w", newline="") as file:
-        writer = csv.writer(file)
-        writer.writerow(["UTC", "t_s", "target_radius_km", "valid", "failed"])
+    with export.csv_rows(out / "coverage.csv", ["UTC", "t_s", "target_radius_km", "valid", "failed"]) as writer:
         for t, r, count in zip(grid, np.linalg.norm(target, axis=1), valid):
             writer.writerow([(track.start_utc + timedelta(seconds=float(t))).isoformat(),
                              t, r, count, len(catalog) - count])
     report = dict(satellites=len(catalog), times=len(grid), valid=int(valid.sum()),
                   failed_satellites=len(failed), errors_by_code=dict(codes),
                   first_norad=int(sample.norad[0]), orbit_samples=len(times))
-    text = json.dumps(report, indent=2)
-    (out / "summary.json").write_text(text + "\n")
+    text = export.write_json(out / "summary.json", report)
     print(text)
 
 

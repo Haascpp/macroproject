@@ -4,6 +4,7 @@ import argparse
 import pandas as pd
 
 import config as cfg
+import export
 from optimization import run
 
 
@@ -65,7 +66,7 @@ def report(base, fine, out, threshold):
     stats = [pd.read_csv(folder / f"counts_{threshold}km.csv") for folder in (base, fine)]
     events = [pd.read_csv(folder / f"episodes_{threshold}km.csv") for folder in (base, fine)]
     detail = compare_events(*events)
-    detail.to_csv(out / f"comparison_{threshold}km.csv", index=False)
+    export.write_table(out / f"comparison_{threshold}km.csv", detail)
     summary = dict(threshold_km=threshold)
     tops = []
     for label, table, frame in zip(("base", "fine"), stats, events):
@@ -97,7 +98,7 @@ def main():
     out = cfg.RESULTS_DIR / "convergence" / f"{base.name}_{fine.name}"
     out.mkdir(parents=True, exist_ok=True)
     summary = pd.DataFrame([report(base, fine, out, k) for k in steps])
-    summary.to_csv(out / "summary.csv", index=False)
+    export.write_table(out / "summary.csv", summary)
     print(out)
     print(summary.T.to_string())
 

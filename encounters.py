@@ -1,7 +1,7 @@
 """Прямой подсчёт сближений на фиксированной сетке, без отсева спутников."""
 import argparse
 from dataclasses import asdict, dataclass, fields
-from datetime import timedelta
+from export import write_results
 from math import ceil
 
 import numpy as np
@@ -140,18 +140,6 @@ def main():
     for threshold, step in cfg.STEP_S_BY_THRESHOLD_KM.items():
         stats, events = scan(catalog, track, duration, threshold, step)
         write_results(out, stats, events, track, duration, threshold, step)
-
-
-def write_results(out, stats, events, track, duration, threshold, step):
-    stats["step_s"] = step
-    stats["start_utc"] = track.start_utc.isoformat()
-    stats["end_utc"] = (track.start_utc + timedelta(seconds=duration)).isoformat()
-    for key in ("first", "last", "closest"):
-        events[key + "_utc"] = track.start_utc + pd.to_timedelta(events[key + "_s"], unit="s")
-    stats.to_csv(out / f"counts_{threshold}km.csv", index=False)
-    events.to_csv(out / f"episodes_{threshold}km.csv", index=False)
-    print(f"{threshold} км — {len(events)} эпизодов, {stats.samples.sum()} попаданий, "
-          f"{stats.missing.sum()} пропусков", flush=True)
 
 
 if __name__ == "__main__":

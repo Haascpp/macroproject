@@ -1,5 +1,4 @@
 """Проверки модели, статические графики и автономная 3D-сцена."""
-import json
 
 import numpy as np
 import plotly.graph_objects as go
@@ -7,6 +6,7 @@ from matplotlib.figure import Figure
 from scipy.ndimage import uniform_filter1d
 
 import config as cfg
+import export
 from validation import experiments, series
 
 INK, BLUE, ORANGE = "#142e47", "#007779", "#cb5429"
@@ -105,11 +105,10 @@ def main():
     out = cfg.RESULTS_DIR / "figures"
     out.mkdir(parents=True, exist_ok=True)
     central, oblate, ascent, metrics = experiments()
-    ascent_plot(ascent).savefig(out / "ascent.png", dpi=150)
-    control_plot(central, oblate).savefig(out / "controls.png", dpi=150)
-    orbit_scene(ascent).write_html(out / "orbit.html", include_plotlyjs=True)
-    report = json.dumps(metrics, indent=2, allow_nan=False)
-    (out / "validation.json").write_text(report + "\n", encoding="utf-8")
+    export.write_plot(out / "ascent.png", ascent_plot(ascent))
+    export.write_plot(out / "controls.png", control_plot(central, oblate))
+    export.write_scene(out / "orbit.html", orbit_scene(ascent))
+    report = export.write_json(out / "validation.json", metrics)
     print(report)
 
 

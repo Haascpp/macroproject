@@ -13,8 +13,9 @@ import sgp4
 from tqdm import tqdm
 
 import config as cfg
+import export
 from catalog import load_catalog
-from encounters import Counter, Episode, write_results
+from encounters import Counter, Episode
 from integrator import Trajectory
 from propagator import initialize_satellite, julian_dates
 
@@ -118,9 +119,7 @@ def _init(path, duration, steps):
 def _worker(job):
     path, records = job
     rows = [scan_one(row, *_context) for row in records]
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(rows, allow_nan=False))
-    tmp.replace(path)
+    export.write_checkpoint(path, rows)
     return len(rows)
 
 
@@ -161,12 +160,13 @@ def run(duration=None, workers=4, steps=None):
         stats = pd.DataFrame(records)
         np.testing.assert_array_equal(stats.NORAD_CAT_ID, catalog.NORAD_CAT_ID)
         metrics["fine"][threshold] = int(stats.pop("evaluated").sum())
-        write_results(out, stats, events, track, duration, threshold, step)
+        export.write_results(out, stats, events, track, duration, threshold, step)
     metrics["elapsed_s"] = time.monotonic() - started
     if jobs or not (out / "metrics.json").exists():
-        (out / "metrics.json").write_text(json.dumps(metrics, indent=2))
+        export.write_json(out / "metrics.json", metrics, newline=False)
     print(metrics)
     return out
+
 
 
 if __name__ == "__main__":

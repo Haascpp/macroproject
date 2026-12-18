@@ -6,10 +6,10 @@ ROOT = Path(__file__).resolve().parent
 CATALOG_PATH = ROOT / "data" / "starlink.csv"
 RESULTS_DIR = ROOT / "results"
 
-# Из «Задача Starlink.odt». Коэффициент δ уже включает 3/2, μ и R².
+# Из задания. Коэффициент δ уже включает 3/2, μ и R².
 MU_KM3_S2 = 398600.4415
 DELTA_KM5_S2 = 26332692207.2
-EARTH_RADIUS_KM = 6378.0  # Приближение из «Задание.odt».
+EARTH_RADIUS_KM = 6378.0
 J2 = 2 * DELTA_KM5_S2 / (3 * MU_KM3_S2 * EARTH_RADIUS_KM**2)
 
 MASS_KG = 250.0
